@@ -53,17 +53,23 @@ func Default(serviceName string) *resource.Resource {
 		attrs = append(attrs, semconv.K8SPodName(pn))
 	}
 
-	// Ignore the error because it complains about semconv
-	// schema version differences
-	resource, err := resource.Merge(
-		resource.Default(),
+	// Keep SchemaURL consistent with SDK default resource to avoid semconv schema conflicts
+	// when this library and SDK are on different semconv versions.
+	defaultResource := resource.Default()
+	schemaURL := defaultResource.SchemaURL()
+	if schemaURL == "" {
+		schemaURL = semconv.SchemaURL
+	}
+
+	mergedResource, err := resource.Merge(
+		defaultResource,
 		resource.NewWithAttributes(
-			semconv.SchemaURL,
+			schemaURL,
 			attrs...,
 		),
 	)
 	if err != nil {
 		panic(err)
 	}
-	return resource
+	return mergedResource
 }
